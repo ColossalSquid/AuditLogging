@@ -1,0 +1,6 @@
+@IntegrationTesting.WebApi_HostAddress = http://localhost:5067
+
+GET {{IntegrationTesting.WebApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
