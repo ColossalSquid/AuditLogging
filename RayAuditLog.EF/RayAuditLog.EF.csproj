@@ -10,4 +10,8 @@
     <PackageReference Include="EntityFramework" Version="6.5.1" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\RayAuditLog\RayAuditLog.Core.csproj" />
+  </ItemGroup>
+
 </Project>

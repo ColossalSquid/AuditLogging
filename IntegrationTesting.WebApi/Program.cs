@@ -1,6 +1,13 @@
 
+using IntegrationTesting.WebApi.Data;
+using IntegrationTesting.WebApi.Models;
+using Microsoft.AspNetCore.Mvc;
+using RayAuditLog;
+using RayAuditLog.Core;
 using RayAuditLog.EF;
 using RayAuditLog.EF.Data;
+using Serilog;
+using System.Data.Entity.Infrastructure.Interception;
 
 namespace IntegrationTesting.WebApi
 {
@@ -17,7 +24,17 @@ namespace IntegrationTesting.WebApi
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen();
 
-            builder.Services.AddScoped<AppDbContext>(); 
+
+
+            builder.Host.UseSerilog(); 
+            builder.Services.AddScoped<AppDbContext>();
+            builder.Services.AddScoped<AuditInterceptor>(); 
+            builder.Services.AddSingleton<IRayAuditLog, RayAuditLogger>();
+
+            //serilog 
+            Log.Logger = new LoggerConfiguration()
+                .WriteTo.Console()
+                .CreateLogger();
 
             var app = builder.Build();
 
@@ -33,14 +50,43 @@ namespace IntegrationTesting.WebApi
 
             app.MapControllers();
 
+            using (var scope = app.Services.CreateScope())
+            {
+                var interceptor = scope.ServiceProvider.GetRequiredService<AuditInterceptor>();
+                DbInterception.Add(interceptor);
+            }
 
 
-            app.MapPost("/customers", (Customer customer, AppDbContext context) =>
+            //create customer
+            app.MapPost("/customers", async ([FromBody] Customer customer, AppDbContext context ) =>
             {
                 context.Customers.Add(customer);
-                context.SaveChanges();
-            }); 
+                await context.SaveChangesAsync(); 
+            });
 
+
+            //update customer
+            app.MapPut("/customers/{id}", async (int id, [FromBody]UpdateCustomerDto dto, AppDbContext context) => {
+                
+                var customer = await context.Customers.FindAsync(id);
+                if (customer is null)
+                {
+                    return Results.NotFound();
+                }
+
+                customer.Name = dto.Name;
+                customer.Email = dto.Email;
+
+                await context.SaveChangesAsync(); 
+
+                return Results.Ok(customer);
+            });
+
+            //delete customer 
+            app.MapDelete("/customers/{id}", async (int id, [FromBody] Customer customer, [FromServices] AppDbContext contex) =>
+            {
+                
+            }); 
 
 
             app.Run();

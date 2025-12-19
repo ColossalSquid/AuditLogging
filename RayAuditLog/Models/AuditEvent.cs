@@ -1,4 +1,5 @@
-﻿using System;
+﻿using RayAuditLog.Core.Models;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -7,6 +8,9 @@ namespace RayAuditLog.Models
     public sealed class AuditEvent
     {
         public DateTime TimestampUtc { get; set; } = DateTime.UtcNow;
+
+        public IReadOnlyList<AuditPropertyChange> Changes { get; set; }
+        = Array.Empty<AuditPropertyChange>();
 
         // Who
         public string UserId { get; set; }
@@ -28,6 +32,7 @@ namespace RayAuditLog.Models
         public string CorrelationId { get; set; }
         public string SourceSystem { get; set; } // e.g. "Orders.API"
         public IDictionary<string, object> Metadata { get; set; }
-            = new Dictionary<string, object>();
+            = new Dictionary<string, object>(); 
+
     }
 }
