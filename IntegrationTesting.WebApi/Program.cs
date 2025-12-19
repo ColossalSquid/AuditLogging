@@ -1,6 +1,8 @@
 
 using IntegrationTesting.WebApi.Data;
 using IntegrationTesting.WebApi.Models;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using RayAuditLog;
 using RayAuditLog.Core;
@@ -26,16 +28,26 @@ namespace IntegrationTesting.WebApi
 
 
 
-            builder.Host.UseSerilog(); 
+            
             builder.Services.AddScoped<AppDbContext>();
             builder.Services.AddScoped<AuditInterceptor>(); 
             builder.Services.AddSingleton<IRayAuditLog, RayAuditLogger>();
+
+            builder.Services.AddHttpContextAccessor();
+
+            //builder.Services
+            //    .AddAuthentication("Test") // temporary default; tests will set this
+            //    .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>("Test", _ => { });
+
+            builder.Services.AddAuthorization();
 
             //serilog 
             Log.Logger = new LoggerConfiguration()
                 .WriteTo.Console()
                 .CreateLogger();
 
+
+            builder.Host.UseSerilog();
             var app = builder.Build();
 
             // Configure the HTTP request pipeline.
@@ -58,11 +70,11 @@ namespace IntegrationTesting.WebApi
 
 
             //create customer
-            app.MapPost("/customers", async ([FromBody] Customer customer, AppDbContext context ) =>
+            app.MapPost("/customers", async ([FromBody] Customer customer, AppDbContext context) =>
             {
                 context.Customers.Add(customer);
-                await context.SaveChangesAsync(); 
-            });
+                await context.SaveChangesAsync();
+            }); 
 
 
             //update customer
@@ -83,9 +95,12 @@ namespace IntegrationTesting.WebApi
             });
 
             //delete customer 
-            app.MapDelete("/customers/{id}", async (int id, [FromBody] Customer customer, [FromServices] AppDbContext contex) =>
+            app.MapDelete("/customers/{id}", async (int id, [FromServices] AppDbContext contex) =>
             {
+                var customerToDelete = await contex.Customers.FindAsync(id);
                 
+                contex.Customers.Remove(customerToDelete);
+                await contex.SaveChangesAsync(); 
             }); 
 
 

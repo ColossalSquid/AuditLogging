@@ -16,11 +16,11 @@ namespace RayAuditLog.EF.Data
     public class AuditInterceptor : IDbTransactionInterceptor
     {
         private readonly IRayAuditLog _logger;
-        private readonly List<AuditPropertyChange> changes; 
+        private readonly List<AuditPropertyChange> changes;
         public AuditInterceptor(IRayAuditLog logger)
         {
             _logger = logger;
-            changes = new List<AuditPropertyChange>(); 
+            changes = new List<AuditPropertyChange>();
         }
 
         public void Committed(DbTransaction transaction, DbTransactionInterceptionContext interceptionContext)
@@ -57,6 +57,7 @@ namespace RayAuditLog.EF.Data
                     }
                     _logger.Log(new AuditEvent
                     {
+                        Action = FromEntityState(entry.State),
                         Changes = changes,
                         EntityType = entry.Entity.ToString(),
                         Succeeded = true
@@ -67,48 +68,66 @@ namespace RayAuditLog.EF.Data
 
         public void Committing(DbTransaction transaction, DbTransactionInterceptionContext interceptionContext)
         {
-            
+
         }
 
         public void ConnectionGetting(DbTransaction transaction, DbTransactionInterceptionContext<DbConnection> interceptionContext)
         {
-            
+
         }
 
         public void ConnectionGot(DbTransaction transaction, DbTransactionInterceptionContext<DbConnection> interceptionContext)
         {
-            
+
         }
 
         public void Disposed(DbTransaction transaction, DbTransactionInterceptionContext interceptionContext)
         {
-            
+
         }
 
         public void Disposing(DbTransaction transaction, DbTransactionInterceptionContext interceptionContext)
         {
-            
+
         }
 
         public void IsolationLevelGetting(DbTransaction transaction, DbTransactionInterceptionContext<IsolationLevel> interceptionContext)
         {
-           
+
         }
 
         public void IsolationLevelGot(DbTransaction transaction, DbTransactionInterceptionContext<IsolationLevel> interceptionContext)
         {
-            
+
         }
 
         public void RolledBack(DbTransaction transaction, DbTransactionInterceptionContext interceptionContext)
         {
-            
+
         }
 
         public void RollingBack(DbTransaction transaction, DbTransactionInterceptionContext interceptionContext)
         {
-           
-        } 
 
+        }
+
+        private static AuditAction FromEntityState(EntityState state)
+        {
+            switch (state)
+            {
+                case EntityState.Added:
+                    return AuditAction.Create;
+
+                case EntityState.Modified:
+                    return AuditAction.Update;
+
+                case EntityState.Deleted:
+                    return AuditAction.Delete;
+
+                default:
+                    return AuditAction.Custom; // or throw if you want strictness
+            }
+
+        }
     }
 }
